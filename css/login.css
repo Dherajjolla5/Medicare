@@ -1,0 +1,50 @@
+.login-page{min-height:100vh;display:flex;flex-direction:column;padding-top:74px;background:linear-gradient(rgba(18,38,33,.52),rgba(18,38,33,.68)),url("/Images/bg.jpg") center/cover fixed no-repeat;color:#fff}
+.login-header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;height:74px;padding:0 max(22px,calc((100vw - 1120px)/2));background:#345448;box-shadow:0 2px 12px rgba(27,46,38,.16)}
+.login-header .logo img{width:178px;height:60px}
+.login-menu-toggle{display:none}
+.login-nav{display:flex;align-items:center;gap:6px}
+.login-nav a,.login-nav a:hover,.login-nav a:focus-visible{padding:8px 13px;border-radius:6px;color:#fff;font-size:15px;font-weight:500;opacity:1;text-decoration:none;transition:background .2s,color .2s}
+.login-nav a:not(.login-nav-current):hover,.login-nav a:not(.login-nav-current):focus-visible{background:rgba(255,255,255,.12);color:#fff}
+.login-nav a.login-nav-current,.login-nav a.login-nav-current:hover,.login-nav a.login-nav-current:focus-visible{padding:8px 20px;border:1px solid #FC7F06;border-radius:999px;background:#FC7F06;color:#fff}
+.login-home-link{color:#fff;font-weight:600}
+#login{flex:1;display:grid;min-height:0;place-items:center;padding:30px 18px;background:transparent}
+.lbox{width:min(420px,100%);padding:34px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 45%,rgba(190,230,220,.12)),rgba(35,53,46,.2);-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);border:1px solid rgba(255,255,255,.42);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.1);animation:pop .6s both}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(20px)}}
+.lbox h1{margin-bottom:18px;color:#dce7df;font-size:15px;font-weight:600;letter-spacing:.02em}
+.lbox h2{margin:0 0 4px;color:#fff;font-size:28px}
+.lbox>p{margin:0 0 10px;color:#e0e8e2}
+.lbox label{color:#e0e8e2}
+.lbox input{background:#fff;color:#0f2a28}
+.err{min-height:20px;margin-top:8px;color:#ffb4a9;font-size:14px}
+.err.success{color:#b6edc8}
+.err.failure{color:#ffb4a9}
+.hint{margin-top:14px;padding:10px 14px;border-radius:12px;background:#426556;color:#f0f4f1;font-size:13.5px}
+.back{display:block;margin-top:16px;color:#fff;font-weight:600;text-align:center}
+.login-footer{padding:18px 22px;background:#293b34;color:#d9e3dc;text-align:center;font-size:14px}
+.login-footer p{margin:4px 0}
+.login-submit{width:100%;margin-top:6px}
+.login-access-note{margin:14px 0 0!important;text-align:center;color:#e0e8e2;font-size:13px}
+.login-page .login-submit,.login-page .login-submit:hover,.login-page .login-submit:focus-visible{background:#FC7F06;border:1px solid #FC7F06;color:#fff}
+.login-page .login-submit:hover,.login-page .login-submit:focus-visible{box-shadow:0 4px 12px rgba(252,127,6,.3)}
+.login-page .login-submit:disabled{background:#FC7F06;border-color:#FC7F06;color:#fff;opacity:.7;cursor:not-allowed}
+.register-link{margin-top:12px;text-align:center}
+.register-box{width:min(520px,100%)}
+.register-box h1{margin-bottom:10px}
+.register-box .login-submit{margin-top:14px}
+@media(max-width:600px){
+  .login-header{padding:0 16px}
+  .login-header .logo img{width:152px;height:52px}
+  .login-home-link{font-size:14px}
+  .lbox{padding:26px}
+}
+@media(max-width:820px){
+  .login-page{padding-top:68px}
+  .login-header{height:68px}
+  .login-menu-toggle{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #FC7F06;border-radius:9px;background:#FC7F06;color:#fff;cursor:pointer}
+  .login-menu-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .login-nav{position:fixed;top:76px;right:12px;z-index:25;display:none;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 92px);overflow-y:auto;align-items:stretch;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#345448;box-shadow:0 12px 30px rgba(0,0,0,.24)}
+  .login-nav.open{display:flex}
+  .login-nav a{padding:12px!important;border-radius:8px!important}
+  .login-nav a.login-nav-current{text-align:center}
+}
+@media(prefers-reduced-motion:reduce){.lbox{animation:none}}
