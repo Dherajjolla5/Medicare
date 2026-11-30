@@ -20,27 +20,12 @@ function readText(formData, name) {
 
 function accountSetupError(error, operation) {
   switch (error?.code) {
-    case "MYSQL_CONFIG_MISSING":
-      return "MySQL settings are missing. Add MYSQL_HOST, MYSQL_USER, and MYSQL_PASSWORD to .env.local, then restart the server.";
     case "SESSION_SECRET_MISSING":
       return "SESSION_SECRET is missing or too short. Add a secret of at least 32 characters to .env.local, then restart the server.";
     case "ADMIN_AUTH_CONFIG_MISSING":
       return "ADMIN_USERNAME and ADMIN_PASSWORD_HASH must be configured in .env.local before staff can sign in.";
-    case "ECONNREFUSED":
-    case "ETIMEDOUT":
-      return "Cannot connect to MySQL. Start the MySQL service and check MYSQL_HOST and MYSQL_PORT.";
-    case "ER_ACCESS_DENIED_ERROR":
-      return "MySQL rejected the credentials. Check MYSQL_USER and MYSQL_PASSWORD in .env.local.";
-    case "ER_BAD_DB_ERROR":
-      return "The MySQL database was not found. Check MYSQL_DATABASE in .env.local.";
-    case "ER_NO_SUCH_TABLE":
-      return "The `register` table was not found in the selected database.";
-    case "ER_BAD_FIELD_ERROR":
-      return "The `register` table must contain name, email, phone, username, and password columns.";
-    case "ER_DATA_TOO_LONG":
-      return "A database column is too small. Set the password column to VARCHAR(255) or larger.";
     default:
-      return `${operation} could not be completed. Check the server terminal for the database error.`;
+      return `${operation} could not be completed. Check the server terminal for details.`;
   }
 }
 

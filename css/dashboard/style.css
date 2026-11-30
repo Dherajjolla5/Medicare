@@ -82,6 +82,18 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}.a
 .dialog-overlay dialog{position:relative;inset:auto;margin:0;max-height:90vh;overflow-y:auto}
 .form-error,.storage-error{color:var(--bad);margin:8px 0}
 .dashboard-loading{padding:32px;color:var(--mute)}
+.export-page{max-width:1180px;margin:0 auto}
+.export-section{margin-bottom:16px}
+.export-queue-summary{margin-bottom:16px}
+.export-date-filter{display:flex;align-items:center;gap:8px;margin:0;color:var(--mute);font-size:13px}
+.export-date-filter input{width:auto;max-width:180px}
+.export-header .row{flex-wrap:wrap;justify-content:flex-end}
+.export-section h2{font-size:20px;margin:0 0 12px}
+.export-message{white-space:pre-wrap;min-width:240px;max-width:500px;overflow-wrap:anywhere}
+.export-table{border:1px solid var(--line)}
+.export-table th{background:var(--tint);color:var(--brand);font-weight:700;border:1px solid var(--line)}
+.export-table td{border:1px solid var(--line)}
+.export-table tbody tr:nth-child(even){background:var(--bg)}
 .btn,#fab,.tab.on,.sug button{background:#FC7F06;border-color:#FC7F06;color:#fff}
 .btn.ghost,.btn.bad{background:#FC7F06;border-color:#FC7F06;color:#fff}
 .btn:hover,.btn:focus-visible,.btn.ghost:hover,.btn.bad:hover,#fab:hover,#fab:focus-visible,.tab:hover,.tab.on:hover,.sug button:hover,.sug button:focus-visible{background:#fff;border-color:#FC7F06;color:#FC7F06}

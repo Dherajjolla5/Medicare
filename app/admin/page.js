@@ -1,98 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { logoutAccount } from "../actions";
+import Link from "next/link";
+import AdminSidebar from "./admin-sidebar";
 import {
-  createClinicDoctor,
-  deleteClinicDoctor,
-  listClinicDoctors,
-  setClinicDoctorStatus,
-  updateClinicDoctor
-} from "../doctor-actions";
-import {
-  archiveClinicPatient,
-  createClinicPatient,
-  listClinicAppointments,
-  listClinicPatients,
-  updateClinicAppointmentStatus
-} from "../patient-actions";
-import { listClinicContactMessages } from "../contact-actions";
+  addDays,
+  DAYS,
+  readClinicData,
+  seedClinicData,
+  today,
+  writeClinicData
+} from "../../lib/clinic-data";
 
-const KEY = "citycare-v1";
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SUGGESTIONS = ["Opening hours", "Which doctors are available?", "How do I book?", "How long is my wait?"];
-const NAV = [
-  ["dash", "home", "Dashboard"],
-  ["patients", "users", "Patients"],
-  ["doctors", "doctor", "Doctors"],
-  ["appts", "calendar", "Appointments"],
-  ["attendance", "attendance", "Attendance"],
-  ["queue", "clock", "Queue"],
-  ["notifs", "bell", "Alerts"],
-  ["contacts", "contact", "Contact"]
-];
-
-const icons = {
-  home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" />,
-  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
-  doctor: <><path d="M6 3v5a4 4 0 0 0 8 0V3M4 3h4M12 3h4M10 12v3a5 5 0 0 0 10 0v-2" /><circle cx="20" cy="11" r="2" /></>,
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h3" /></>,
-  attendance: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 3v4M16 3v4M4 9h16m-11 5 2 2 4-4" /></>,
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  bell: <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />,
-  contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6M7 16h4" /></>,
-  logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>
-};
-
-function seed() {
-  const date = today();
-  const now = Date.now();
-  return {
-    patients: [
-      { id: 1, name: "Ayesha Khan", age: 34, gender: "Female", phone: "0300-1112233" },
-      { id: 2, name: "Imran Ali", age: 52, gender: "Male", phone: "0301-2223344" },
-      { id: 3, name: "Sara Ahmed", age: 8, gender: "Female", phone: "0302-3334455" },
-      { id: 4, name: "Bilal Hussain", age: 41, gender: "Male", phone: "0333-4445566" },
-      { id: 5, name: "Maria Noor", age: 27, gender: "Female", phone: "0345-5556677" }
-    ],
-    doctors: [
-      { id: 1, name: "Dr. Farah Siddiqui", spec: "General Physician", days: [1, 2, 3, 4, 5, 6], hours: "9:00–17:00", avg: 12, isInClinic: true },
-      { id: 2, name: "Dr. Omar Sheikh", spec: "Pediatrician", days: [1, 3, 5], hours: "10:00–16:00", avg: 15, isInClinic: true },
-      { id: 3, name: "Dr. Neha Kapoor", spec: "Dermatologist", days: [2, 4, 6], hours: "11:00–18:00", avg: 10, isInClinic: true }
-    ],
-    appts: [
-      { id: 1, pid: 1, did: 1, date, time: "09:30", status: "checked" },
-      { id: 2, pid: 2, did: 1, date, time: "10:00", status: "checked" },
-      { id: 3, pid: 3, did: 2, date, time: "10:30", status: "booked" },
-      { id: 4, pid: 4, did: 3, date: addDays(1), time: "11:30", status: "booked" },
-      { id: 5, pid: 5, did: 1, date: addDays(-3), time: "12:00", status: "completed" },
-      { id: 6, pid: 2, did: 2, date: addDays(-6), time: "10:15", status: "cancelled" },
-      { id: 7, pid: 1, did: 3, date: addDays(2), time: "15:00", status: "booked" }
-    ],
-    queue: [
-      { id: 1, tok: 1, pid: 5, did: 1, status: "done", inAt: now - 5400000, startAt: now - 5000000, endAt: now - 4300000 },
-      { id: 2, tok: 2, pid: 1, did: 1, status: "serving", inAt: now - 1500000, startAt: now - 420000 },
-      { id: 3, tok: 3, pid: 2, did: 1, status: "waiting", inAt: now - 900000 },
-      { id: 4, tok: 4, pid: 4, did: 3, status: "waiting", inAt: now - 300000 }
-    ],
-    attendance: {},
-    notes: [
-      { t: now - 600000, m: "Token A-2 called for Ayesha Khan." },
-      { t: now - 3600000, m: "Reminder sent to Bilal Hussain for tomorrow’s appointment." }
-    ],
-    ids: { p: 6, d: 4, a: 8, q: 5 }
-  };
-}
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function addDays(amount) {
-  const date = new Date();
-  date.setDate(date.getDate() + amount);
-  return date.toISOString().slice(0, 10);
-}
 
 function formatTime(value) {
   return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -100,10 +20,6 @@ function formatTime(value) {
 
 function formatDate(value) {
   return new Date(`${value}T00:00`).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
-}
-
-function Icon({ name }) {
-  return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">{icons[name]}</svg>;
 }
 
 function PatientOptions({ patients }) {
@@ -128,84 +44,52 @@ export default function DashboardPage() {
   const [messages, setMessages] = useState([]);
   const [chatText, setChatText] = useState("");
   const [storageError, setStorageError] = useState("");
-  const [contactMessages, setContactMessages] = useState([]);
-  const [contactsLoading, setContactsLoading] = useState(true);
   const [, setClock] = useState(Date.now());
 
-  async function logout() {
+  useEffect(() => {
     try {
-      await logoutAccount();
-      window.location.assign("/login");
-    } catch {
-      window.alert("Could not reach the server to sign out. Please try again.");
+      setData(readClinicData() || seedClinicData());
+    } catch (error) {
+      console.error("Saved clinic data could not be read:", error);
+      setData(seedClinicData());
+      setStorageError("Saved clinic data could not be read. The sample data is being shown.");
     }
-  }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    async function loadDashboard() {
-      let initialData;
-      try {
-        const saved = localStorage.getItem(KEY);
-        const parsed = saved ? JSON.parse(saved) : null;
-        initialData = parsed?.patients && parsed?.doctors ? {
-          ...parsed,
-          doctors: parsed.doctors.map((item) => ({ ...item, isInClinic: item.isInClinic !== false })),
-          attendance: parsed.attendance || {}
-        } : seed();
-      } catch (error) {
-        console.error("Saved clinic data could not be read:", error);
-        initialData = seed();
-        if (active) setStorageError("Saved clinic data could not be read. The sample data is being shown.");
-      }
-
-      try {
-        const [doctors, patients, appointments] = await Promise.all([
-          listClinicDoctors(initialData.doctors),
-          listClinicPatients(initialData.patients),
-          listClinicAppointments()
-        ]);
-        if (!active) return;
-        setData({
-          ...initialData,
-          doctors,
-          patients,
-          appts: [...initialData.appts.filter((item) => !item.dbId), ...appointments],
-          ids: {
-            ...initialData.ids,
-            d: Math.max(initialData.ids.d, ...doctors.map((item) => item.id + 1)),
-            p: Math.max(initialData.ids.p, ...patients.map((item) => item.id + 1))
-          }
-        });
-      } catch (error) {
-        console.error("Clinic records could not be loaded:", error);
-        if (!active) return;
-        setData(initialData);
-        setStorageError("Clinic records could not be synced with the database. Check the database connection and try again.");
-      }
-
-      try {
-        const contactItems = await listClinicContactMessages();
-        if (active) setContactMessages(contactItems);
-      } catch (error) {
-        console.error("Contact messages could not be loaded:", error);
-        if (active) setStorageError("Contact messages could not be loaded. Check the database connection and try again.");
-      } finally {
-        if (active) setContactsLoading(false);
-      }
+    const requestedView = new URLSearchParams(window.location.search).get("view");
+    if (["dash", "patients", "doctors", "appts", "attendance", "queue", "notifs", "contacts"].includes(requestedView)) {
+      setView(requestedView);
     }
-    loadDashboard();
-    return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (!data) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-    } catch {
-      setStorageError("Changes could not be saved in this browser.");
+      writeClinicData(data);
+    } catch (error) {
+      console.error("Clinic data could not be saved in this browser:", error);
+      setStorageError("Changes could not be saved in this browser. Download a data file to keep a copy.");
     }
   }, [data]);
+
+  useEffect(() => {
+    function syncSavedData(event) {
+      if (event.key !== CLINIC_STORAGE_KEY) return;
+      try {
+        const saved = readClinicData();
+        if (saved) {
+          setData(saved);
+          setStorageError("");
+        }
+      } catch (error) {
+        console.error("Updated clinic data could not be read:", error);
+        setStorageError("Updated clinic data could not be read in this browser.");
+      }
+    }
+    window.addEventListener("storage", syncSavedData);
+    return () => window.removeEventListener("storage", syncSavedData);
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 30000);
@@ -248,27 +132,26 @@ export default function DashboardPage() {
     setModal({ kind });
   }
 
+  function openAttendanceForm() {
+    setFormError("");
+    setModal({ kind: "attendance", date: attendanceDate });
+  }
+
   function editDoctor(doctorItem) {
     setFormError("");
     setModal({ kind: "editDoctor", doctor: doctorItem });
   }
 
-  async function setDoctorClinicStatus(id, isInClinic) {
+  function setDoctorClinicStatus(id, isInClinic) {
     const selectedDoctor = data.doctors.find((item) => item.id === id);
     if (!selectedDoctor || selectedDoctor.isInClinic === isInClinic) return;
-    try {
-      await setClinicDoctorStatus(id, isInClinic);
-      const status = isInClinic ? "in clinic" : "off clinic";
-      setData((current) => ({
-        ...current,
-        doctors: current.doctors.map((item) => item.id === id ? { ...item, isInClinic } : item),
-        notes: [{ t: Date.now(), m: `${selectedDoctor.name} marked ${status}.` }, ...current.notes].slice(0, 40)
-      }));
-      setStorageError("");
-    } catch (error) {
-      console.error("Doctor clinic status could not be saved:", error);
-      setStorageError("Doctor status could not be saved to the website. Please try again.");
-    }
+    const status = isInClinic ? "in clinic" : "off clinic";
+    setData((current) => ({
+      ...current,
+      doctors: current.doctors.map((item) => item.id === id ? { ...item, isInClinic } : item),
+      notes: [{ t: Date.now(), m: `${selectedDoctor.name} marked ${status}.` }, ...current.notes].slice(0, 40)
+    }));
+    setStorageError("");
   }
 
   function addToQueue(pid, did, appointmentId) {
@@ -284,65 +167,81 @@ export default function DashboardPage() {
     });
   }
 
-  async function saveModal(event) {
+  function saveModal(event) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     const now = Date.now();
 
-    if (modal.kind === "patient") {
+    if (modal.kind === "attendance") {
+      const date = values.date;
+      if (!date) {
+        setFormError("Please select an attendance date.");
+        return;
+      }
+      setData((current) => {
+        const attendance = { ...(current.attendance || {}) };
+        const dayRecords = { ...(attendance[date] || {}) };
+        data.doctors.forEach((doctorItem) => {
+          const status = values[`attendance-${doctorItem.id}`];
+          if (status === "present" || status === "absent") dayRecords[doctorItem.id] = status;
+          else delete dayRecords[doctorItem.id];
+        });
+        attendance[date] = dayRecords;
+        return {
+          ...current,
+          attendance,
+          notes: [{ t: now, m: `Attendance updated for ${formatDate(date)}.` }, ...current.notes].slice(0, 40)
+        };
+      });
+      setAttendanceDate(date);
+    } else if (modal.kind === "patient") {
       if (values.did && !data.doctors.some((item) => item.id === Number(values.did) && item.isInClinic !== false)) {
         setFormError("Doctors are not available in clinic.");
         return;
       }
-      let newPatient;
-      try {
-        newPatient = await createClinicPatient({
-          name: values.name,
-          age: values.age,
-          gender: values.gender,
-          phone: values.phone,
-          did: values.did || null
-        });
-      } catch (error) {
-        console.error("Patient could not be saved to the database:", error);
-        setFormError("Patient could not be saved to the database. Please check the database connection and try again.");
+      const age = Number(values.age);
+      if (!values.name.trim() || values.name.trim().length > 150 ||
+          !Number.isInteger(age) || age < 0 || age > 65535 ||
+          !["Female", "Male", "Other"].includes(values.gender) ||
+          !values.phone.trim() || values.phone.trim().length > 32) {
+        setFormError("Please enter valid patient details.");
         return;
       }
+      const newPatient = {
+        id: data.ids.p,
+        name: values.name.trim(),
+        age,
+        gender: values.gender,
+        phone: values.phone.trim(),
+        did: values.did ? Number(values.did) : null
+      };
       setData((current) => ({
         ...current,
-        ids: { ...current.ids, p: Math.max(current.ids.p, newPatient.id + 1) },
+        ids: { ...current.ids, p: current.ids.p + 1 },
         patients: [...current.patients, newPatient],
         notes: [{ t: now, m: `New patient registered: ${values.name.trim()}.` }, ...current.notes].slice(0, 40)
       }));
     } else if (modal.kind === "doctor" || modal.kind === "editDoctor") {
+      if (!values.name.trim() || values.name.trim().length > 150 ||
+          !values.spec.trim() || values.spec.trim().length > 150 ||
+          !values.hours.trim() || values.hours.trim().length > 100) {
+        setFormError("Please enter valid doctor details.");
+        return;
+      }
       const days = values.days.split(",").map((day) => DAYS.findIndex((item) => item.toLowerCase() === day.trim().slice(0, 3).toLowerCase())).filter((day) => day >= 0);
       if (modal.kind === "editDoctor") {
         const id = modal.doctor.id;
         const updatedDoctor = { ...modal.doctor, name: values.name.trim(), spec: values.spec.trim(), days, hours: values.hours.trim() };
-        try {
-          await updateClinicDoctor(id, updatedDoctor);
-        } catch (error) {
-          console.error("Doctor details could not be updated:", error);
-          setFormError("Doctor details could not be saved to the website. Please try again.");
-          return;
-        }
         setData((current) => ({
           ...current,
           doctors: current.doctors.map((item) => item.id === id ? updatedDoctor : item),
           notes: [{ t: now, m: `${values.name.trim()} details updated.` }, ...current.notes].slice(0, 40)
         }));
       } else {
-        let newDoctor;
-        try {
-          newDoctor = await createClinicDoctor({ name: values.name.trim(), spec: values.spec.trim(), days, hours: values.hours.trim(), avg: 12, isInClinic: true });
-        } catch (error) {
-          console.error("Doctor could not be added:", error);
-          setFormError("Doctor could not be added to the website. Please try again.");
-          return;
-        }
+        const newDoctor = { id: data.ids.d, name: values.name.trim(), spec: values.spec.trim(), days, hours: values.hours.trim(), avg: 12, isInClinic: true };
         setData((current) => ({
           ...current,
-          ids: { ...current.ids, d: Math.max(current.ids.d, newDoctor.id + 1) },
+          ids: { ...current.ids, d: current.ids.d + 1 },
           doctors: [...current.doctors, newDoctor],
           notes: [{ t: now, m: `${values.name.trim()} added to the doctor list.` }, ...current.notes].slice(0, 40)
         }));
@@ -377,15 +276,8 @@ export default function DashboardPage() {
     setModal(null);
   }
 
-  async function removePatient(id) {
-    if (!window.confirm("Remove this patient from the active list? Their database record will be kept.")) return;
-    try {
-      await archiveClinicPatient(id);
-    } catch (error) {
-      console.error("Patient could not be archived in the database:", error);
-      setStorageError("Patient could not be removed from the list. The database record was not changed.");
-      return;
-    }
+  function removePatient(id) {
+    if (!window.confirm("Delete this patient from this browser's clinic data?")) return;
     setData((current) => ({
       ...current,
       patients: current.patients.filter((item) => item.id !== id),
@@ -395,19 +287,30 @@ export default function DashboardPage() {
     setStorageError("");
   }
 
-  async function removeDoctor(id) {
+  function removeDoctor(id) {
     if (!window.confirm("Remove this doctor?")) return;
-    try {
-      await deleteClinicDoctor(id);
-      setData((current) => ({ ...current, doctors: current.doctors.filter((item) => item.id !== id) }));
-      setStorageError("");
-    } catch (error) {
-      console.error("Doctor could not be removed:", error);
-      setStorageError("Doctor could not be removed from the website. Please try again.");
-    }
+    setData((current) => ({ ...current, doctors: current.doctors.filter((item) => item.id !== id) }));
+    setStorageError("");
   }
 
-  async function checkIn(appointment, returnToDoctors = false) {
+  function removeAppointment(id) {
+    if (!window.confirm("Delete this appointment from this browser's clinic data?")) return;
+    setData((current) => ({
+      ...current,
+      appts: current.appts.filter((item) => item.id !== id),
+      queue: current.queue.filter((item) => item.aid !== id)
+    }));
+  }
+
+  function removeContactMessage(id) {
+    if (!window.confirm("Delete this contact message from this browser's clinic data?")) return;
+    setData((current) => ({
+      ...current,
+      contactMessages: current.contactMessages.filter((item) => item.id !== id)
+    }));
+  }
+
+  function checkIn(appointment, returnToDoctors = false) {
     if (doctor(appointment.did).isInClinic === false) {
       window.alert("Doctors are not available in clinic.");
       return;
@@ -415,15 +318,6 @@ export default function DashboardPage() {
     if (data.queue.some((item) => item.aid === appointment.id && item.status !== "done")) {
       setView(returnToDoctors ? "doctors" : "queue");
       return;
-    }
-    if (appointment.dbId) {
-      try {
-        await updateClinicAppointmentStatus(appointment.dbId, "checked");
-      } catch (error) {
-        console.error("Appointment check-in could not be saved:", error);
-        setStorageError("Appointment check-in could not be saved to the database.");
-        return;
-      }
     }
     setData((current) => ({
       ...current,
@@ -449,18 +343,8 @@ export default function DashboardPage() {
     }));
   }
 
-  async function finishConsultation(item) {
+  function finishConsultation(item) {
     const ended = Date.now();
-    const appointment = data.appts.find((entry) => entry.id === item.aid);
-    if (appointment?.dbId) {
-      try {
-        await updateClinicAppointmentStatus(appointment.dbId, "completed");
-      } catch (error) {
-        console.error("Appointment completion could not be saved:", error);
-        setStorageError("Appointment completion could not be saved to the database.");
-        return;
-      }
-    }
     setData((current) => ({
       ...current,
       queue: current.queue.map((queued) => queued.id === item.id ? { ...queued, status: "done", endAt: ended } : queued),
@@ -470,17 +354,8 @@ export default function DashboardPage() {
     setView("notifs");
   }
 
-  async function cancelAppointment(id) {
+  function cancelAppointment(id) {
     const appointment = data.appts.find((item) => item.id === id);
-    if (appointment?.dbId) {
-      try {
-        await updateClinicAppointmentStatus(appointment.dbId, "cancelled");
-      } catch (error) {
-        console.error("Appointment cancellation could not be saved:", error);
-        setStorageError("Appointment cancellation could not be saved to the database.");
-        return;
-      }
-    }
     setData((current) => ({
       ...current,
       appts: current.appts.map((item) => item.id === id ? { ...item, status: "cancelled" } : item),
@@ -554,21 +429,7 @@ export default function DashboardPage() {
 
   return (
     <div className="app">
-      <aside>
-        <div className="logo"><img src="/Images/Citymedicare.png" alt="City-Care Medical Clinic" /></div>
-        <nav>
-          {NAV.map(([id, iconName, label]) => (
-            <button type="button" key={id} className={view === id ? "on" : ""} aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}>
-              <Icon name={iconName} /><span className="t">{label}</span>
-              {id === "queue" && activeQueue.length > 0 && <span className="badge">{activeQueue.length}</span>}
-            </button>
-          ))}
-          <button type="button" className="logout-option" onClick={logout}>
-            <Icon name="logout" /><span className="t">Logout</span>
-          </button>
-        </nav>
-        <div className="side-foot">Lincoln University College<br />Project by Dheraj Kirshan</div>
-      </aside>
+      <AdminSidebar activeView={view} onNavigate={setView} queueCount={activeQueue.length} />
 
       <main>
         {storageError && <p className="storage-error" role="status">{storageError}</p>}
@@ -602,7 +463,7 @@ export default function DashboardPage() {
 
         {view === "patients" && (
           <>
-            <div className="top"><div><h1>Patients</h1><p>{data.patients.length} registered</p></div><button className="btn" onClick={() => openForm("patient")}>+ Register patient</button></div>
+            <div className="top"><div><h1>Patients</h1><p>{data.patients.length} registered</p></div><div className="row"><Link className="btn ghost" href="/admin/data?section=patients">Patients File</Link><button className="btn" onClick={() => openForm("patient")}>+ Register patient</button></div></div>
             <div className="tools"><input placeholder="Search name or phone…" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search patients" /></div>
             <div className="card wrap"><table><thead><tr><th>Patient</th><th>Age</th><th>Gender</th><th>Phone</th><th /></tr></thead><tbody>
               {visiblePatients.map((item) => <tr key={item.id}><td><b>{item.name}</b></td><td>{item.age}</td><td>{item.gender}</td><td>{item.phone}</td><td className="row-actions"><button className="btn sm ghost" onClick={() => historyFor(item.id)}>History</button>{" "}<button className="btn sm bad" onClick={() => removePatient(item.id)}>Remove</button></td></tr>)}
@@ -613,7 +474,7 @@ export default function DashboardPage() {
 
         {view === "doctors" && (
           <>
-            <div className="top"><div><h1>Doctors and schedules</h1><p>Weekly availability for each doctor</p></div><button className="btn" onClick={() => openForm("doctor")}>+ Add doctor</button></div>
+            <div className="top"><div><h1>Doctors and schedules</h1><p>Weekly availability for each doctor</p></div><div className="row"><Link className="btn ghost" href="/admin/data?section=doctors">Doctors File</Link><button className="btn" onClick={() => openForm("doctor")}>+ Add doctor</button></div></div>
             <div className="grid gc">{data.doctors.map((item) => <div className="card" key={item.id}>
               <div className="row"><div><h3 className="doctor-name">{item.name}</h3><div className="mute">{item.spec}</div></div></div>
               <p className="mute">{item.isInClinic === false ? "Off clinic" : "In clinic"}</p>
@@ -650,10 +511,10 @@ export default function DashboardPage() {
 
         {view === "appts" && (
           <>
-            <div className="top"><div><h1>Appointments</h1><p>Booking and full appointment history</p></div><button className="btn" onClick={() => openForm("appointment")}>+ Book appointment</button></div>
+            <div className="top"><div><h1>Appointments</h1><p>Booking and full appointment history</p></div><div className="row"><Link className="btn ghost" href="/admin/data?section=appointments">Appointments File</Link><button className="btn" onClick={() => openForm("appointment")}>+ Book appointment</button></div></div>
             <div className="tools">{[["all", "All"], ["upcoming", "Upcoming"], ["completed", "Completed"], ["cancelled", "Cancelled"]].map(([id, label]) => <button key={id} className={`tab ${filter === id ? "on" : ""}`} onClick={() => setFilter(id)}>{label}</button>)}</div>
             <div className="card wrap"><table><thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Status</th><th /></tr></thead><tbody>
-              {shownAppointments.map((item) => <tr key={item.id}><td><b>{formatDate(item.date)}</b><div className="mute">{item.time}</div></td><td>{patient(item.pid).name}</td><td>{doctor(item.did).name}<div className="mute">{doctor(item.did).spec}</div></td><td><span className={`pill ${item.status}`}>{item.status === "checked" ? "Checked in" : `${item.status[0].toUpperCase()}${item.status.slice(1)}`}</span></td><td className="row-actions">{item.status === "booked" && <><button className="btn sm" onClick={() => checkIn(item)}>Check in</button>{" "}<button className="btn sm bad" onClick={() => cancelAppointment(item.id)}>Cancel</button></>}</td></tr>)}
+              {shownAppointments.map((item) => <tr key={item.id}><td><b>{formatDate(item.date)}</b><div className="mute">{item.time}</div></td><td>{patient(item.pid).name}</td><td>{doctor(item.did).name}<div className="mute">{doctor(item.did).spec}</div></td><td><span className={`pill ${item.status}`}>{item.status === "checked" ? "Checked in" : `${item.status[0].toUpperCase()}${item.status.slice(1)}`}</span></td><td className="row-actions">{item.status === "booked" && <><button className="btn sm" onClick={() => checkIn(item)}>Check in</button>{" "}<button className="btn sm bad" onClick={() => cancelAppointment(item.id)}>Cancel</button>{" "}</>}<button className="btn sm bad" onClick={() => removeAppointment(item.id)}>Delete</button></td></tr>)}
               {!shownAppointments.length && <tr><td colSpan="5" className="empty">Nothing here yet. Book an appointment to see it listed.</td></tr>}
             </tbody></table></div>
           </>
@@ -666,7 +527,7 @@ export default function DashboardPage() {
           const absent = data.doctors.filter((item) => records[item.id] === "absent").length;
           return (
             <>
-              <div className="top"><div><h1>Attendance</h1><p>Track daily doctor attendance</p></div></div>
+              <div className="top"><div><h1>Attendance</h1><p>Track daily doctor attendance</p></div><div className="row"><button className="btn" onClick={openAttendanceForm}>+ Mark Attendance</button><Link className="btn ghost" href="/admin/data?section=attendance">Download Attendance File</Link></div></div>
               <div className="tools attendance-date"><label htmlFor="attendance-date">Date</label><input id="attendance-date" type="date" value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value || today())} /></div>
               <div className="grid g4 attendance-summary">
                 <div className="card stat"><div className="num">{present}</div><span>Present</span></div>
@@ -691,7 +552,7 @@ export default function DashboardPage() {
 
         {view === "queue" && (
           <>
-            <div className="top"><div><h1>Live queue</h1><p>{activeQueue.length} waiting or in consultation · {data.queue.filter((item) => item.status === "done").length} seen today</p></div><button className="btn" onClick={() => openForm("walkin")}>+ Check in patient</button></div>
+            <div className="top"><div><h1>Live queue</h1><p>{activeQueue.length} waiting or in consultation · {data.queue.filter((item) => item.status === "done").length} seen today</p></div><div className="row"><Link className="btn ghost" href="/admin/data?section=queue">Export queue</Link><button className="btn" onClick={() => openForm("walkin")}>+ Check in patient</button></div></div>
             <div className="card">{activeQueue.map((item) => <div className="qitem" key={item.id}><div className="qtok">A-{item.tok}</div><div className="queue-person"><b>{patient(item.pid).name}</b><div className="mute">{doctor(item.did).name} · arrived {formatTime(item.inAt)}</div></div>
               {item.status === "waiting" ? <><div className="queue-wait"><div className="eta">~{predict(item)} min</div><div className="mute">predicted wait</div></div><button className="btn sm" onClick={() => callPatient(item)}>Check in</button></> : <><span className="pill serving">In consultation</span><button className="btn sm" onClick={() => finishConsultation(item)}>Done</button></>}
             </div>)}{!activeQueue.length && <div className="empty">The queue is empty. Check in an appointment or a patient.</div>}</div>
@@ -701,16 +562,16 @@ export default function DashboardPage() {
 
         {view === "contacts" && (
           <>
-            <div className="top"><div><h1>Contact messages</h1><p>{contactMessages.length} messages received from the website contact form</p></div></div>
-            <div className="card wrap"><table><thead><tr><th>Received</th><th>Name</th><th>Email</th><th>Message</th></tr></thead><tbody>
-              {contactMessages.map((item) => <tr key={item.id}>
-                <td>{new Date(`${item.createdAt.replace(" ", "T")}Z`).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</td>
+            <div className="top"><div><h1>Contact messages</h1><p>{data.contactMessages.length} messages received from the website contact form</p></div><Link className="btn ghost" href="/admin/data?section=contacts">Download Contact File</Link></div>
+            <div className="card wrap"><table><thead><tr><th>Received</th><th>Name</th><th>Email</th><th>Message</th><th /></tr></thead><tbody>
+              {data.contactMessages.map((item) => <tr key={item.id}>
+                <td>{new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</td>
                 <td><b>{item.name}</b></td>
                 <td><a href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a></td>
                 <td style={{ whiteSpace: "pre-wrap", minWidth: "240px" }}>{item.message}</td>
+                <td className="row-actions"><button className="btn sm bad" onClick={() => removeContactMessage(item.id)}>Delete</button></td>
               </tr>)}
-              {!contactsLoading && !contactMessages.length && <tr><td colSpan="4" className="empty">No contact messages have been received yet.</td></tr>}
-              {contactsLoading && <tr><td colSpan="4" className="empty">Loading contact messages…</td></tr>}
+              {!data.contactMessages.length && <tr><td colSpan="5" className="empty">No contact messages have been received yet.</td></tr>}
             </tbody></table></div>
           </>
         )}
@@ -734,7 +595,25 @@ export default function DashboardPage() {
             <div className="acts"><button className="btn" onClick={() => setModal(null)}>Close</button></div>
           </> : <>
             <form onSubmit={saveModal}>
-              <h3>{activeModal === "patient" ? "Register patient" : activeModal === "doctor" ? "Add doctor" : activeModal === "editDoctor" ? "Edit doctor" : activeModal === "appointment" ? "Book appointment" : "Check in patient"}</h3>
+              <h3>{activeModal === "attendance" ? "Mark attendance" : activeModal === "patient" ? "Register patient" : activeModal === "doctor" ? "Add doctor" : activeModal === "editDoctor" ? "Edit doctor" : activeModal === "appointment" ? "Book appointment" : "Check in patient"}</h3>
+              {activeModal === "attendance" && <>
+                <label htmlFor="attendance-modal-date">Date</label>
+                <input id="attendance-modal-date" name="date" type="date" defaultValue={modal.date || attendanceDate} required />
+                {data.doctors.map((doctorItem) => {
+                  const status = (data.attendance?.[modal.date || attendanceDate] || {})[doctorItem.id] || "unmarked";
+                  return (
+                    <div className="row" key={doctorItem.id} style={{ justifyContent: "space-between", marginTop: "10px" }}>
+                      <div><b>{doctorItem.name}</b><div className="mute">{doctorItem.spec}</div></div>
+                      <select name={`attendance-${doctorItem.id}`} defaultValue={status} aria-label={`${doctorItem.name} attendance`} style={{ maxWidth: "150px" }}>
+                        <option value="unmarked">Not marked</option>
+                        <option value="present">Present</option>
+                        <option value="absent">Absent</option>
+                      </select>
+                    </div>
+                  );
+                })}
+                {!data.doctors.length && <p className="empty">Add a doctor first to mark attendance.</p>}
+              </>}
               {activeModal === "patient" && <>
                 <label htmlFor="f-name">Full name</label><input id="f-name" name="name" required />
                 <label htmlFor="f-age">Age</label><input id="f-age" name="age" type="number" min="0" required />

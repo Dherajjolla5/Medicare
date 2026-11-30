@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { getPublicClinicDoctors } from "./doctor-actions";
-import { createPublicAppointment } from "./patient-actions";
-import { createContactMessage } from "./contact-actions";
+import {
+  CLINIC_STORAGE_KEY,
+  readClinicData,
+  seedClinicData,
+  writeClinicData
+} from "../lib/clinic-data";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const slides = [
@@ -104,9 +107,8 @@ function formatAppointmentTime(minutes) {
 
 function readSavedDoctors() {
   try {
-    const saved = localStorage.getItem("citycare-v1");
-    const parsed = saved ? JSON.parse(saved) : null;
-    return Array.isArray(parsed?.doctors) ? parsed.doctors.filter((doctor) => doctor.isInClinic !== false) : [];
+    const data = readClinicData();
+    return data ? data.doctors.filter((doctor) => doctor.isInClinic !== false) : [];
   } catch (error) {
     console.error("Saved clinic doctors could not be read:", error);
     return [];
@@ -196,40 +198,50 @@ export default function HomePage() {
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form).entries());
     try {
-      await createContactMessage(values);
+      const name = values.name.trim();
+      const email = values.email.trim();
+      const message = values.message.trim();
+      if (!name || name.length > 150 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+          !message || message.length > 5000) {
+        throw new Error("Please enter a valid name, email, and message.");
+      }
+      const data = readClinicData() || seedClinicData();
+      writeClinicData({
+        ...data,
+        contactMessages: [
+          { id: Date.now(), name, email, message, createdAt: new Date().toISOString() },
+          ...data.contactMessages
+        ]
+      });
       setMessageSent(true);
       form.reset();
     } catch (error) {
       console.error("Contact message could not be sent:", error);
-      setContactError("Your message could not be sent right now. Please try again.");
+      setContactError(error.message || "Your message could not be saved in this browser.");
     } finally {
       setContactSubmitting(false);
     }
   }
 
   useEffect(() => {
-    let active = true;
-    let localDataChanged = false;
-    const savedDoctors = readSavedDoctors();
-    if (savedDoctors.length) setDoctors(savedDoctors);
-
-    getPublicClinicDoctors().then((items) => {
-      if (active && !localDataChanged && items.length) setDoctors(items);
-    }).catch((error) => {
-      console.error("Public clinic doctors could not be loaded:", error);
-      if (active && !savedDoctors.length) setDoctorsError(true);
-    });
-
     function syncSavedDoctors(event) {
-      if (event.key && event.key !== "citycare-v1") return;
-      localDataChanged = true;
+      if (event.key && event.key !== CLINIC_STORAGE_KEY) return;
       const currentDoctors = readSavedDoctors();
       setDoctors(currentDoctors);
+    }
+    try {
+      const data = readClinicData() || seedClinicData();
+      if (!localStorage.getItem(CLINIC_STORAGE_KEY)) writeClinicData(data);
+      setDoctors(data.doctors.filter((doctor) => doctor.isInClinic !== false));
+      setDoctorsError(false);
+    } catch (error) {
+      console.error("Clinic doctors could not be loaded from this browser:", error);
+      setDoctorsError(true);
     }
     window.addEventListener("storage", syncSavedDoctors);
 
     return () => {
-      active = false;
       window.removeEventListener("storage", syncSavedDoctors);
     };
   }, []);
@@ -318,23 +330,64 @@ export default function HomePage() {
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form).entries());
     try {
-      const appointment = await createPublicAppointment({
-        name: values.name,
-        age: values.age,
+      const data = readClinicData() || seedClinicData();
+      const doctor = data.doctors.find((item) => item.id === Number(values.doctorId) && item.isInClinic !== false);
+      const age = Number(values.age);
+      const appointmentDate = new Date(`${values.date}T00:00:00`);
+      const day = appointmentDate.getDay();
+      const hours = doctorTimeRange(doctor?.hours);
+      const [hour, minute] = values.time.split(":").map(Number);
+      const time = hour * 60 + minute;
+      if (!doctor ||
+          typeof values.name !== "string" || !values.name.trim() || values.name.trim().length > 150 ||
+          !Number.isInteger(age) || age < 0 || age > 65535 ||
+          !["Female", "Male", "Other"].includes(values.gender) ||
+          typeof values.phone !== "string" || !values.phone.trim() || values.phone.trim().length > 32 ||
+          Number.isNaN(appointmentDate.getTime()) || appointmentDate.toISOString().slice(0, 10) !== values.date ||
+          values.date < dateInputMin() || day === 0 || day === 6 || !doctor.days.includes(day) ||
+          !hours || time < hours.start || time >= hours.end || time % 30 !== 0) {
+        throw new Error("Please check the patient details and choose an available date and time.");
+      }
+      const patient = {
+        id: data.ids.p,
+        name: values.name.trim(),
+        age,
         gender: values.gender,
-        phone: values.phone,
-        doctorId: values.doctorId,
+        phone: values.phone.trim(),
+        did: doctor.id
+      };
+      const appointment = {
+        id: data.ids.a,
+        pid: patient.id,
+        did: doctor.id,
         date: values.date,
-        time: values.time
+        time: values.time,
+        status: "booked"
+      };
+      writeClinicData({
+        ...data,
+        patients: [...data.patients, patient],
+        appts: [...data.appts, appointment],
+        ids: { ...data.ids, p: data.ids.p + 1, a: data.ids.a + 1 },
+        notes: [{ t: Date.now(), m: `Appointment booked: ${patient.name} with ${doctor.name} on ${values.date} at ${values.time}.` }, ...data.notes].slice(0, 40)
       });
-      setBookedAppointment(appointment);
+      const bookedAppointment = {
+        patientId: patient.id,
+        appointmentId: appointment.id,
+        name: patient.name,
+        doctorName: doctor.name,
+        doctorId: doctor.id,
+        date: appointment.date,
+        time: appointment.time
+      };
+      setBookedAppointment(bookedAppointment);
       form.reset();
       setAppointmentDoctorId("");
       setAppointmentDate("");
       setAppointmentTime("");
     } catch (error) {
       console.error("Public appointment could not be booked:", error);
-      setAppointmentError(error.message || "Appointment could not be booked. Please try again.");
+      setAppointmentError(error.message || "Appointment could not be saved in this browser.");
     } finally {
       setAppointmentSubmitting(false);
     }
