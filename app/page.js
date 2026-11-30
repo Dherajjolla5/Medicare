@@ -343,7 +343,7 @@ export default function HomePage() {
           !Number.isInteger(age) || age < 0 || age > 65535 ||
           !["Female", "Male", "Other"].includes(values.gender) ||
           typeof values.phone !== "string" || !values.phone.trim() || values.phone.trim().length > 32 ||
-          Number.isNaN(appointmentDate.getTime()) || appointmentDate.toISOString().slice(0, 10) !== values.date ||
+          Number.isNaN(appointmentDate.getTime()) || dateKey(appointmentDate) !== values.date ||
           values.date < dateInputMin() || day === 0 || day === 6 || !doctor.days.includes(day) ||
           !hours || time < hours.start || time >= hours.end || time % 30 !== 0) {
         throw new Error("Please check the patient details and choose an available date and time.");
