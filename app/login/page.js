@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { loginAccount } from "../actions";
 
 export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const router = useRouter();
 
   async function submitLogin(event) {
     event.preventDefault();
@@ -18,12 +16,12 @@ export default function LoginPage() {
     setMessage("");
     try {
       const result = await loginAccount(form);
-      if (result.error) {
-        setMessage(result.error);
+      if (!result?.success) {
+        setMessage(result?.error || "Sign in could not be completed.");
         setSubmitting(false);
         return;
       }
-      router.replace("/admin");
+      window.location.assign("/admin");
     } catch (error) {
       console.error("Login action failed:", error);
       setMessage("Could not reach the server. Please try again.");

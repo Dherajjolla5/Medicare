@@ -21,9 +21,9 @@ function readText(formData, name) {
 function accountSetupError(error, operation) {
   switch (error?.code) {
     case "SESSION_SECRET_MISSING":
-      return "SESSION_SECRET is missing or too short. Add a secret of at least 32 characters to .env.local, then restart the server.";
+      return "Sign-in is not configured: set SESSION_SECRET to at least 32 characters in Vercel Environment Variables, then redeploy.";
     case "ADMIN_AUTH_CONFIG_MISSING":
-      return "ADMIN_USERNAME and ADMIN_PASSWORD_HASH must be configured in .env.local before staff can sign in.";
+      return "Sign-in is not configured: set ADMIN_USERNAME and ADMIN_PASSWORD_HASH in Vercel Environment Variables, then redeploy.";
     default:
       return `${operation} could not be completed. Check the server terminal for details.`;
   }
