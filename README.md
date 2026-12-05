@@ -29,7 +29,7 @@ In the Vercel project, open **Settings > Environment Variables** and add these v
 - `ADMIN_USERNAME`: the staff username
 - `ADMIN_PASSWORD_HASH`: an `scrypt$...` password hash
 
-Copy the values from `.env.local` for `CITYCARE`'s existing credentials, or generate a new hash by running:
+Copy the values from `.env.local` for `CITYCARE`'s existing credentials, or generate a new hash with the command below. When adding `ADMIN_PASSWORD_HASH` in Vercel, use the raw `scrypt$...` value without the quotes or backslash escapes used in `.env.local`:
 
 ```bash
 node -e "require('node:crypto').scrypt('YOUR_PASSWORD','YOUR_SALT',64,(error,key)=>{if(error)throw error;console.log('scrypt$YOUR_SALT$'+key.toString('hex'))})"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { logoutAccount } from "../actions";
 
 const NAV = [
@@ -30,6 +31,8 @@ function Icon({ name }) {
 }
 
 export default function AdminSidebar({ activeView, onNavigate, queueCount = 0 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   async function logout() {
     try {
       await logoutAccount();
@@ -40,20 +43,38 @@ export default function AdminSidebar({ activeView, onNavigate, queueCount = 0 })
   }
 
   return (
-    <aside>
-      <div className="logo"><img src="/Images/Citymedicare.png" alt="City-Care Medical Clinic" /></div>
-      <nav>
-        {NAV.map(([id, iconName, label]) => (
-          <button type="button" key={id} className={activeView === id ? "on" : ""} aria-current={activeView === id ? "page" : undefined} onClick={() => onNavigate(id)}>
-            <Icon name={iconName} /><span className="t">{label}</span>
-            {id === "queue" && queueCount > 0 && <span className="badge">{queueCount}</span>}
+    <>
+      <button
+        className={`mobile-nav-toggle${menuOpen ? " open" : ""}`}
+        type="button"
+        aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+        aria-controls="admin-sidebar-navigation"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {menuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+        </svg>
+      </button>
+      {menuOpen && <button className="mobile-nav-backdrop" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+      <aside className={menuOpen ? "mobile-open" : ""}>
+        <div className="logo"><img src="/Images/Citymedicare.png" alt="City-Care Medical Clinic" /></div>
+        <nav id="admin-sidebar-navigation">
+          {NAV.map(([id, iconName, label]) => (
+            <button type="button" key={id} className={activeView === id ? "on" : ""} aria-current={activeView === id ? "page" : undefined} onClick={() => {
+              onNavigate(id);
+              setMenuOpen(false);
+            }}>
+              <Icon name={iconName} /><span className="t">{label}</span>
+              {id === "queue" && queueCount > 0 && <span className="badge">{queueCount}</span>}
+            </button>
+          ))}
+          <button type="button" className="logout-option" onClick={logout}>
+            <Icon name="logout" /><span className="t">Logout</span>
           </button>
-        ))}
-        <button type="button" className="logout-option" onClick={logout}>
-          <Icon name="logout" /><span className="t">Logout</span>
-        </button>
-      </nav>
-      <div className="side-foot">Lincoln University College<br />Project by Dheraj Kirshan</div>
-    </aside>
+        </nav>
+        <div className="side-foot">Lincoln University College<br />Project by Dheraj Kirshan</div>
+      </aside>
+    </>
   );
 }
